@@ -39,7 +39,7 @@ func openDB() (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)"); err != nil {
+	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);" + grantSchema); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -60,7 +60,7 @@ func securePath(path string, dir bool) error {
 	return fmt.Errorf("unsafe storage path: %s", path)
 }
 
-func sshConfig(db *sql.DB) (string, error) {
+func sshConfig(db interface{ QueryRow(string, ...any) *sql.Row }) (string, error) {
 	var path string
 	err := db.QueryRow("SELECT value FROM settings WHERE key='ssh-config'").Scan(&path)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -84,12 +84,40 @@ func config(db *sql.DB, args []string) error {
 		if err != nil {
 			return err
 		}
-		_, err = db.Exec("INSERT OR REPLACE INTO settings(key,value) VALUES('ssh-config',?)", path)
-		return err
+		return selectConfig(db, path)
 	case len(args) == 2 && args[0] == "reset" && args[1] == "ssh-config":
-		_, err := db.Exec("DELETE FROM settings WHERE key='ssh-config'")
-		return err
+		return selectConfig(db, "")
 	default:
 		return errors.New("usage: ghost-switch config [set ssh-config PATH | reset ssh-config]")
 	}
+}
+
+func selectConfig(db *sql.DB, path string) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	before, err := sshConfig(tx)
+	if err != nil {
+		return err
+	}
+	if path == "" {
+		_, err = tx.Exec("DELETE FROM settings WHERE key='ssh-config'")
+	} else {
+		_, err = tx.Exec("INSERT OR REPLACE INTO settings(key,value) VALUES('ssh-config',?)", path)
+	}
+	if err != nil {
+		return err
+	}
+	after, err := sshConfig(tx)
+	if err != nil {
+		return err
+	}
+	if before != after {
+		if _, err = tx.Exec("DELETE FROM grants"); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
