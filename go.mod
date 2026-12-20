@@ -3,6 +3,8 @@ module github.com/yhagus/ghost-switch
 go 1.26.1
 
 require (
+	github.com/modelcontextprotocol/go-sdk v1.9.1
+	golang.org/x/crypto v0.60.0
 	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.62.0
 )
@@ -12,7 +14,6 @@ require (
 	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/ncruces/go-strftime v1.1.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/segmentio/asm v1.1.3 // indirect
