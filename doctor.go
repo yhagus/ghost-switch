@@ -32,7 +32,11 @@ func doctor(db *sql.DB, args []string) error {
 	if err != nil {
 		return err
 	}
-	timeout := 15 * time.Second
+	l, err := loadLimits(db)
+	if err != nil {
+		return err
+	}
+	timeout := l.ConnectTimeout
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd, cleanup, err := sshCommand(ctx, d, timeout, "true")
