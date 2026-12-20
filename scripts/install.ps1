@@ -20,7 +20,12 @@
             if ($LASTEXITCODE) { throw "Download failed for $file" }
         }
         $source = Join-Path $stage $asset
-        $hash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try {
+            $hash = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($source))).Replace('-', '')
+        } finally {
+            $sha.Dispose()
+        }
         $manifest = Get-Content -LiteralPath (Join-Path $stage 'checksums.txt')
         if ($manifest -notcontains "$hash  $asset") { throw "Checksum mismatch for $asset" }
         if ([IO.File]::Exists($target)) {
