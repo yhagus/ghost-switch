@@ -73,7 +73,7 @@ func registerJobs(server *mcp.Server, r *clientRuntime) {
 			}
 			c.close()
 			cancel()
-			recordExecution(r.db, in.Host, started, code)
+			recordExecution(r.db, c.alias, started, code)
 			mu.Lock()
 			defer mu.Unlock()
 			job.state = state
