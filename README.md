@@ -8,19 +8,21 @@ Give AI agents SSH access through a local MCP server.
 
 ## Install or upgrade
 
+**v0.1.0 is a prerelease.** Commands and configuration may change before the first stable release.
+
 Install OpenSSH and curl first. Both installers verify the binary checksum and preserve settings and grants on upgrade. Add your home directory’s `.local/bin` to PATH for future terminals.
 
 **macOS and Linux** (amd64 or arm64)
 
 ```sh
-curl -fsSL https://github.com/yhagus/ghost-switch/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/yhagus/ghost-switch/releases/download/v0.1.0/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
 **Windows PowerShell** (amd64 or arm64)
 
 ```powershell
-irm https://github.com/yhagus/ghost-switch/releases/latest/download/install.ps1 | iex
+irm https://github.com/yhagus/ghost-switch/releases/download/v0.1.0/install.ps1 | iex
 $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
 ```
 
