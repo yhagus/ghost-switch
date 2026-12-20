@@ -1,0 +1,35 @@
+& {
+    $ErrorActionPreference = 'Stop'
+    $cpu = $env:PROCESSOR_ARCHITEW6432
+    if (!$cpu) { $cpu = $env:PROCESSOR_ARCHITECTURE }
+    switch ($cpu) {
+        'AMD64' { $arch = 'amd64' }
+        'ARM64' { $arch = 'arm64' }
+        default { throw "Unsupported architecture $cpu" }
+    }
+    $base = $env:GHOST_SWITCH_RELEASE_URL
+    if (!$base) { $base = 'https://github.com/yhagus/ghost-switch/releases/download/@VERSION@' }
+    $asset = "ghost-switch-windows-$arch.exe"
+    $bin = Join-Path $env:USERPROFILE '.local\bin'
+    $target = Join-Path $bin 'ghost-switch.exe'
+    $stage = Join-Path $bin ([Guid]::NewGuid().ToString())
+    [IO.Directory]::CreateDirectory($stage) | Out-Null
+    try {
+        foreach ($file in 'checksums.txt', $asset) {
+            curl.exe -qfsSL -o (Join-Path $stage $file) "$base/$file"
+            if ($LASTEXITCODE) { throw "Download failed for $file" }
+        }
+        $source = Join-Path $stage $asset
+        $hash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+        $manifest = Get-Content -LiteralPath (Join-Path $stage 'checksums.txt')
+        if ($manifest -notcontains "$hash  $asset") { throw "Checksum mismatch for $asset" }
+        if ([IO.File]::Exists($target)) {
+            [IO.File]::Replace($source, $target, (Join-Path $stage 'previous.exe'))
+        } else {
+            [IO.File]::Move($source, $target)
+        }
+        Write-Host "Installed $target"
+    } finally {
+        Remove-Item -LiteralPath $stage -Recurse -Force
+    }
+}
