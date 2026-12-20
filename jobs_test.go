@@ -1,0 +1,73 @@
+package main
+
+import (
+	"os/exec"
+	"testing"
+	"time"
+)
+
+func TestJobs(t *testing.T) {
+	b, h := install(t)
+	endpoint(t, h)
+	run := func(args ...string) {
+		if out, e := exec.Command(b, args...).CombinedOutput(); e != nil {
+			t.Fatal(e, string(out))
+		}
+	}
+	run("allow", "--yes", "target")
+	run("config", "set", "response-bytes", "4")
+	run("config", "set", "buffer-bytes", "8")
+	a := mcpClient(t, b)
+	start := func(cmd string) map[string]any {
+		res, ok := toolCall(t, a, "exec", map[string]any{"host": "target", "command": cmd, "async": true})
+		if !ok || res["job_id"] == nil {
+			t.Fatal(res)
+		}
+		return map[string]any{"job_id": res["job_id"]}
+	}
+	wait := func(id map[string]any, state string) map[string]any {
+		deadline := time.Now().Add(6 * time.Second)
+		for {
+			res, ok := toolCall(t, a, "job_status", id)
+			if !ok || time.Now().After(deadline) {
+				t.Fatalf("wanted %s got %v", state, res)
+			}
+			if res["state"] == state && (state != "running" || res["output"] != "") {
+				return res
+			}
+			time.Sleep(40 * time.Millisecond)
+		}
+	}
+	id := start("printf abcdefgh; sleep 1; printf ijkl; exit 7")
+	if got := wait(id, "running"); got["output"] != "abcd" {
+		t.Fatal(got)
+	}
+	got := wait(id, "completed")
+	if got["output"] != "efgh" || got["truncated"] != true || got["more"] != true || got["exit_code"] != float64(7) {
+		t.Fatal(got)
+	}
+	id["offset"] = got["next_offset"]
+	if got := wait(id, "completed"); got["output"] != "ijkl" || got["truncated"] != false {
+		t.Fatal(got)
+	}
+	id = start("printf started; sleep 10")
+	wait(id, "running")
+	run("config", "set", "job-timeout", "500ms")
+	other := mcpClient(t, b)
+	for _, name := range []string{"job_status", "job_cancel"} {
+		if _, ok := toolCall(t, other, name, id); ok {
+			t.Fatal(name)
+		}
+	}
+	if _, ok := toolCall(t, a, "job_cancel", id); !ok {
+		t.Fatal("cancel rejected")
+	}
+	wait(id, "cancelled")
+	owner := a
+	a = other
+	wait(start("sleep 10"), "timed_out")
+	run("revoke", "target")
+	if _, ok := toolCall(t, owner, "job_status", id); ok {
+		t.Fatal("revoked")
+	}
+}
