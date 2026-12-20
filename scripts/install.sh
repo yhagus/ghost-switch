@@ -33,3 +33,10 @@ fi
 chmod 755 "$stage/$asset"
 mv -f "$stage/$asset" "$bin/ghost-switch"
 echo "Installed $bin/ghost-switch"
+if [ ! -e "$bin/gsw" ] && [ ! -L "$bin/gsw" ]; then
+    ln -s ghost-switch "$bin/gsw"
+elif [ "$(readlink "$bin/gsw" 2>/dev/null || true)" != ghost-switch ]; then
+    echo "Skipped shortcut: $bin/gsw already exists" >&2
+    exit 0
+fi
+echo "Shortcut: $bin/gsw"

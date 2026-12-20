@@ -8,7 +8,7 @@ Give AI agents SSH access through a local MCP server.
 
 ## Install or upgrade
 
-Install OpenSSH and curl first. Both installers verify the binary checksum and preserve settings and grants on upgrade. Add your home directory’s `.local/bin` to PATH for future terminals.
+The installer provides both `gsw` and `ghost-switch`. Install OpenSSH and curl first. Both installers verify the binary checksum and preserve settings and grants on upgrade. Add your home directory’s `.local/bin` to PATH for future terminals.
 
 **macOS and Linux** (amd64 or arm64)
 
@@ -29,36 +29,36 @@ $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
 Replace `staging` with a host alias from your SSH config. Verify the host key locally and unlock credentials so SSH works without prompts.
 
 ```sh
-ghost-switch hosts
+gsw hosts
 ssh staging exit
-ghost-switch doctor staging
-ghost-switch allow --as db1 staging
-ghost-switch setup --interactive
+gsw doctor staging
+gsw allow --as db1 staging
+gsw setup --interactive
 ```
 
 Review the destination before confirming a grant. Choose a client for global MCP registration. Each choice uses the installed client CLI and the absolute path of Ghost Switch. Repeat for additional clients.
 
 | Command | Default user configuration |
 | --- | --- |
-| `ghost-switch setup claude` | `~/.claude.json` |
-| `ghost-switch setup codex` | `~/.codex/config.toml` |
-| `ghost-switch setup opencode` | `~/.config/opencode/opencode.json` |
+| `gsw setup claude` | `~/.claude.json` |
+| `gsw setup codex` | `~/.codex/config.toml` |
+| `gsw setup opencode` | `~/.config/opencode/opencode.json` |
 
-For manual setup, run `ghost-switch setup`. Merge the printed `mcpServers` entry into each client’s configuration and restart the client. For clients with a form, use the printed executable path and one argument, `mcp`. Ask the agent to list available hosts.
+For manual setup, run `gsw setup`. Merge the printed `mcpServers` entry into each client’s configuration and restart the client. For clients with a form, use the printed executable path and one argument, `mcp`. Ask the agent to list available hosts.
 
 **A grant permits arbitrary commands with the remote account’s full privileges.** Ghost Switch keeps local connection details out of MCP. Public aliases, unredacted remote output and transferred content can reach the AI provider. Restrict independent local tools separately if the agent must be unable to read SSH files or change grants.
 
 ## Common commands
 
 ```sh
-ghost-switch version
-ghost-switch config
-ghost-switch config set ssh-config /path/to/config
-ghost-switch config reset ssh-config
-ghost-switch history --host staging
-ghost-switch history clear
-ghost-switch revoke db1
-ghost-switch revoke --all
+gsw version
+gsw config
+gsw config set ssh-config /path/to/config
+gsw config reset ssh-config
+gsw history --host staging
+gsw history clear
+gsw revoke db1
+gsw revoke --all
 ```
 
 Changing the selected config clears grants. A changed destination or route requires fresh approval. Revocation disconnects active work but detached remote processes may survive.

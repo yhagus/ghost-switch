@@ -70,8 +70,19 @@ func TestReleaseInstaller(t *testing.T) {
 		return strings.TrimSpace(string(out))
 	}
 	installRelease(true)
+	shortcut := filepath.Join(filepath.Dir(binary), "gsw")
+	if runtime.GOOS == "windows" {
+		shortcut += ".cmd"
+	}
 	checkVersion := func(want string) {
 		t.Helper()
+		cmd := exec.Command(shortcut, "version")
+		if runtime.GOOS == "windows" {
+			cmd = exec.Command("cmd.exe", "/d", "/c", shortcut, "version")
+		}
+		if out, err := cmd.CombinedOutput(); err != nil || strings.TrimSpace(string(out)) != "ghost-switch "+want {
+			t.Fatalf("gsw version: %v %s", err, out)
+		}
 		if got := run("version"); got != "ghost-switch "+want {
 			t.Fatal(got)
 		}

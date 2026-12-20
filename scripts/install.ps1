@@ -34,6 +34,18 @@
             [IO.File]::Move($source, $target)
         }
         Write-Host "Installed $target"
+        $shortcut = Join-Path $bin 'gsw.cmd'
+        $launcher = '@"%~dp0ghost-switch.exe" %*'
+        if (Test-Path -LiteralPath (Join-Path $bin 'gsw.exe')) {
+            Write-Warning 'Skipped shortcut because gsw.exe already exists'
+        } elseif (!(Test-Path -LiteralPath $shortcut)) {
+            $wrapper = Join-Path $stage 'gsw.cmd'
+            [IO.File]::WriteAllText($wrapper, $launcher, [Text.Encoding]::ASCII)
+            [IO.File]::Move($wrapper, $shortcut)
+            Write-Host "Shortcut: $shortcut"
+        } elseif ([IO.File]::ReadAllText($shortcut) -ne $launcher) {
+            Write-Warning "Skipped shortcut because $shortcut already exists"
+        }
     } finally {
         Remove-Item -LiteralPath $stage -Recurse -Force
     }
