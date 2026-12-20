@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -94,7 +95,21 @@ func TestReleaseInstaller(t *testing.T) {
 	if got := run("config"); !strings.Contains(got, "ssh-config: "+path) {
 		t.Fatal(got)
 	}
-	result, err := mcpClient(t, binary).CallTool(t.Context(), &mcp.CallToolParams{Name: "list_hosts", Arguments: map[string]any{}})
+	client := mcpClient(t, binary)
+	list, err := client.ListTools(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, tool := range list.Tools {
+		names = append(names, tool.Name)
+	}
+	slices.Sort(names)
+	want := strings.Fields("download exec job_cancel job_status list_hosts shell_close shell_open shell_read shell_write upload")
+	if !slices.Equal(names, want) || list.NextCursor != "" {
+		t.Fatalf("unexpected MCP tools: %v", names)
+	}
+	result, err := client.CallTool(t.Context(), &mcp.CallToolParams{Name: "list_hosts", Arguments: map[string]any{}})
 	if err != nil {
 		t.Fatal(err)
 	}
