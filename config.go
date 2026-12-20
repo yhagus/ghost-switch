@@ -78,7 +78,7 @@ func config(db *sql.DB, args []string) error {
 			return err
 		}
 		fmt.Println("ssh-config:", path)
-		return nil
+		return configureLimits(db, args)
 	case len(args) == 3 && args[0] == "set" && args[1] == "ssh-config" && args[2] != "":
 		path, err := filepath.Abs(args[2])
 		if err != nil {
@@ -88,7 +88,7 @@ func config(db *sql.DB, args []string) error {
 	case len(args) == 2 && args[0] == "reset" && args[1] == "ssh-config":
 		return selectConfig(db, "")
 	default:
-		return errors.New("usage: ghost-switch config [set ssh-config PATH | reset ssh-config]")
+		return configureLimits(db, args)
 	}
 }
 

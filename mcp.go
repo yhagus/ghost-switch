@@ -65,5 +65,15 @@ func serve(db *sql.DB, args []string) error {
 	for _, register := range registerTools {
 		register(server, db)
 	}
-	return server.Run(context.Background(), &mcp.StdioTransport{})
+	l, err := loadLimits(db)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	r := &clientRuntime{db: db, ctx: ctx, limits: l}
+	for _, register := range registerRuntime {
+		register(server, r)
+	}
+	return server.Run(ctx, &mcp.StdioTransport{})
 }
