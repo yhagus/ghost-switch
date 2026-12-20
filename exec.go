@@ -27,30 +27,66 @@ type execResult struct {
 	ExitCode *int   `json:"exit_code,omitempty"`
 }
 
-// Only remote stderr goes into stdout. A three-byte trailer distinguishes
-// remote exit 255 from an OpenSSH failure without reading local stderr.
-func remoteCommand(command string) string {
-	return "sh -c '" + strings.ReplaceAll(command, "'", "'\\''") + "' 2>&1; printf '%03d' \"$?\""
-}
-
+// A per-command marker distinguishes remote exit 255 from SSH failure.
+// Local SSH diagnostics never enter the remote output stream.
 type commandOutput struct {
 	buffer  *outputBuffer
+	marker  string
 	trailer []byte
+}
+
+func (r *clientRuntime) prepareCommand(ctx context.Context, in execInput) (*connection, *commandOutput, error) {
+	out := &commandOutput{buffer: newBuffer(r.limits.BufferBytes), marker: ":" + rand.Text() + ":"}
+	command := "sh -c '" + strings.ReplaceAll(in.Command, "'", "'\\''") + "' 2>&1; printf '" + out.marker + "%03d' \"$?\""
+	c, err := r.connect(ctx, in.Host, command)
+	if err != nil {
+		return nil, nil, err
+	}
+	c.cmd.Stdout = out
+	return c, out, nil
 }
 
 func (w *commandOutput) Write(p []byte) (int, error) {
 	all := append(w.trailer, p...)
-	end := max(0, len(all)-3)
+	// Hold only a suffix that could still become the status trailer.
+	end := max(0, len(all)-len(w.marker)-3)
+	for end < len(all) {
+		n := min(len(all)-end, len(w.marker))
+		if string(all[end:end+n]) == w.marker[:n] {
+			break
+		}
+		end++
+	}
 	w.buffer.Write(all[:end])
 	w.trailer = append(w.trailer[:0], all[end:]...)
 	return len(p), nil
 }
-func (w *commandOutput) status() (int, error) {
-	code, e := strconv.Atoi(string(w.trailer))
-	if e != nil || len(w.trailer) != 3 || code < 0 || code > 255 {
-		return -1, connectionFailure
+
+func (r *clientRuntime) runCommand(ctx context.Context, c *connection, out *commandOutput) (int, string) {
+	started := time.Now()
+	defer c.close()
+	runErr := c.cmd.Run()
+	code := -1
+	if len(out.trailer) == len(out.marker)+3 {
+		if v, err := strconv.Atoi(string(out.trailer[len(out.marker):])); err == nil && v >= 0 && v <= 255 {
+			code = v
+		}
 	}
-	return code, nil
+	if code < 0 {
+		out.buffer.Write(out.trailer)
+	}
+	state := "completed"
+	if runErr != nil || code < 0 || c.ctx.Err() != nil || !c.valid() {
+		code, state = -1, "failed"
+		switch ctx.Err() {
+		case context.DeadlineExceeded:
+			state = "timed_out"
+		case context.Canceled:
+			state = "cancelled"
+		}
+	}
+	recordExecution(r.db, c.alias, started, code)
+	return code, state
 }
 
 type completed struct {
@@ -78,25 +114,18 @@ func registerExec(server *mcp.Server, r *clientRuntime) {
 		}
 		ctx, cancel := context.WithTimeout(ctx, r.limits.SyncTimeout)
 		defer cancel()
-		c, e := r.connect(ctx, in.Host, remoteCommand(in.Command))
+		c, out, e := r.prepareCommand(ctx, in)
 		if e != nil {
 			return nil, result, e
 		}
-		defer c.close()
-		started := time.Now()
-		out := &commandOutput{buffer: newBuffer(r.limits.BufferBytes)}
-		c.cmd.Stdout = out
-		runErr := c.cmd.Run()
-		code, e := out.status()
-		if runErr != nil || e != nil || c.ctx.Err() != nil || !c.valid() {
-			recordExecution(r.db, c.alias, started, -1)
-			if ctx.Err() == context.DeadlineExceeded {
-				return nil, result, errors.New("command timed out")
-			}
+		code, state := r.runCommand(ctx, c, out)
+		if state == "timed_out" {
+			return nil, result, errors.New("command timed out")
+		}
+		if state != "completed" {
 			return nil, result, connectionFailure
 		}
-		recordExecution(r.db, c.alias, started, code)
-		result = execResult{outputPage: out.buffer.page(0, r.limits.ResponseBytes), State: "completed", ExitCode: &code}
+		result = execResult{outputPage: out.buffer.page(0, r.limits.ResponseBytes, true), State: "completed", ExitCode: &code}
 		if result.More {
 			result.JobID = rand.Text()
 			mu.Lock()
@@ -124,6 +153,6 @@ func registerExec(server *mcp.Server, r *clientRuntime) {
 		if !ok || !job.valid() {
 			return nil, execResult{}, denied
 		}
-		return nil, execResult{job.output.page(in.Offset, r.limits.ResponseBytes), in.JobID, "completed", &job.code}, nil
+		return nil, execResult{job.output.page(in.Offset, r.limits.ResponseBytes, true), in.JobID, "completed", &job.code}, nil
 	})
 }

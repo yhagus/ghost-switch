@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"sync"
-	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -38,44 +37,26 @@ func registerJobs(server *mcp.Server, r *clientRuntime) {
 		}
 		mu.Lock()
 		defer mu.Unlock()
-		return execResult{job.output.page(in.Offset, r.limits.ResponseBytes), in.JobID, job.state, job.code}, nil
+		return execResult{job.output.page(in.Offset, r.limits.ResponseBytes, job.state != "running"), in.JobID, job.state, job.code}, nil
 	}
 	r.startJob = func(in execInput) (execResult, error) {
 		ctx, cancel := context.WithTimeout(r.ctx, r.limits.JobTimeout)
-		c, err := r.connect(ctx, in.Host, remoteCommand(in.Command))
+		c, out, err := r.prepareCommand(ctx, in)
 		if err != nil {
 			cancel()
 			return execResult{}, err
 		}
 		id := rand.Text()
-		out := &commandOutput{buffer: newBuffer(r.limits.BufferBytes)}
-		c.cmd.Stdout = out
 		job := &backgroundJob{valid: c.valid, cancel: cancel, output: out.buffer, state: "running"}
 		mu.Lock()
 		jobs[id] = job
 		mu.Unlock()
-		started := time.Now()
+
 		r.shutdown.Add(1)
 		go func() {
 			defer r.shutdown.Done()
-			runErr := c.cmd.Run()
-			code, statusErr := out.status()
-			state := "completed"
-			if runErr != nil || statusErr != nil || c.ctx.Err() != nil || !c.valid() {
-				code = -1
-				state = "failed"
-				if ctx.Err() == context.DeadlineExceeded {
-					state = "timed_out"
-				} else if ctx.Err() == context.Canceled {
-					state = "cancelled"
-				}
-				if runErr != nil {
-					out.buffer.Write(out.trailer)
-				}
-			}
-			c.close()
+			code, state := r.runCommand(ctx, c, out)
 			cancel()
-			recordExecution(r.db, c.alias, started, code)
 			mu.Lock()
 			defer mu.Unlock()
 			job.state = state

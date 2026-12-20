@@ -10,8 +10,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-var registerTools []func(*mcp.Server, *sql.DB)
-
 func init() {
 	commands["mcp"] = serve
 	commands["setup"] = setup
@@ -62,9 +60,6 @@ func serve(db *sql.DB, args []string) error {
 		}
 		return nil, result, nil
 	})
-	for _, register := range registerTools {
-		register(server, db)
-	}
 	l, err := loadLimits(db)
 	if err != nil {
 		return err

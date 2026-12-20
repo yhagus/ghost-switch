@@ -76,3 +76,10 @@ func TestSelectedConfig(t *testing.T) {
 		t.Fatalf("expected private storage without SSH contents: %v", err)
 	}
 }
+
+func TestMinimumResponse(t *testing.T) {
+	binary, _ := install(t)
+	if err := exec.Command(binary, "config", "set", "response-bytes", "3").Run(); err == nil {
+		t.Fatal("accepted a response too small for a base64 group")
+	}
+}
