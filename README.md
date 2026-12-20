@@ -65,8 +65,14 @@ Changing the selected config clears grants. A changed destination or route requi
 
 Command output uses a rolling buffer. If older bytes were discarded, `truncated` is true. For ongoing progress, run `exec` with `async: true` and poll `job_status` using the job ID and each `next_offset` as the next `offset`. The minimum `response-bytes` is 4.
 
+## Development
+
+Develop on `main` and build with `go build .`. The entry point delegates to `internal/cli`. Start at [MCP registration](internal/mcp/server.go) to trace a tool call into `internal/remote`. Grant checks live in `internal/access`, OpenSSH handling in `internal/ssh`, and SQLite storage in `internal/store`.
+
+Run `CGO_ENABLED=0 go test -count=1 ./...` to exercise the installed binary through the CLI and MCP. The tests in `tests/feature` use isolated homes and disposable SSH endpoints.
+
 ## Releases
 
-Develop on `main`. Run `CGO_ENABLED=0 go test ./...` and `sh scripts/package.sh v0.0.0` to rehearse locally with a fresh `dist/` directory. Pushing a `vMAJOR.MINOR.PATCH` tag on a commit from main triggers verification. GitHub Actions publishes only after feature tests, the Windows installer check and all six CGO-free builds pass.
+Run `sh scripts/release/package.sh v0.0.0` to rehearse locally with a fresh `dist/` directory. Pushing a `vMAJOR.MINOR.PATCH` tag on a commit from main triggers verification. GitHub Actions publishes only after feature tests, the Windows installer check and all six CGO-free builds pass.
 
 [MIT license](LICENSE)
