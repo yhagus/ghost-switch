@@ -15,6 +15,7 @@ var recordExecution = func(*sql.DB, string, time.Time, int) {}
 var connectionFailure = errors.New("SSH connection failed or interrupted")
 
 type clientRuntime struct {
+	shutdown  sync.WaitGroup
 	db        *sql.DB
 	ctx       context.Context
 	limits    limits

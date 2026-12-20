@@ -154,6 +154,9 @@ func serveSession(t *testing.T, dir string, ch ssh.NewChannel) {
 				return
 			}
 			args = []string{"-c", payload.Command}
+		case "pty-req":
+			r.Reply(true, nil)
+			continue
 		case "shell":
 		case "auth-agent-req@openssh.com":
 			t.Error("agent forwarded")
