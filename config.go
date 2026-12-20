@@ -39,7 +39,11 @@ func openDB() (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);" + grantSchema); err != nil {
+	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);" + grantSchema + historySchema); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if err = expireHistory(db); err != nil {
 		db.Close()
 		return nil, err
 	}

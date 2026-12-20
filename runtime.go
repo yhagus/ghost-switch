@@ -11,7 +11,7 @@ import (
 )
 
 var registerRuntime []func(*mcp.Server, *clientRuntime)
-var recordExecution = func(*sql.DB, string, time.Time, int) {}
+
 var connectionFailure = errors.New("SSH connection failed or interrupted")
 
 type clientRuntime struct {
@@ -24,6 +24,7 @@ type clientRuntime struct {
 	jobStatus func(statusInput) (execResult, error)
 }
 type connection struct {
+	alias      string
 	cmd        *exec.Cmd
 	ctx        context.Context
 	generation int64
@@ -68,5 +69,5 @@ func (r *clientRuntime) connect(parent context.Context, host, command string) (*
 			}
 		}
 	}()
-	return &connection{cmd, ctx, g, sync.OnceFunc(func() { stop(); cancel(); cleanup(); release() }), valid}, nil
+	return &connection{d.Alias, cmd, ctx, g, sync.OnceFunc(func() { stop(); cancel(); cleanup(); release() }), valid}, nil
 }

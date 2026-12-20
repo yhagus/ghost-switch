@@ -89,13 +89,13 @@ func registerExec(server *mcp.Server, r *clientRuntime) {
 		runErr := c.cmd.Run()
 		code, e := out.status()
 		if runErr != nil || e != nil || c.ctx.Err() != nil || !c.valid() {
-			recordExecution(r.db, in.Host, started, -1)
+			recordExecution(r.db, c.alias, started, -1)
 			if ctx.Err() == context.DeadlineExceeded {
 				return nil, result, errors.New("command timed out")
 			}
 			return nil, result, connectionFailure
 		}
-		recordExecution(r.db, in.Host, started, code)
+		recordExecution(r.db, c.alias, started, code)
 		result = execResult{outputPage: out.buffer.page(0, r.limits.ResponseBytes), State: "completed", ExitCode: &code}
 		if result.More {
 			result.JobID = rand.Text()
