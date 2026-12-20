@@ -55,7 +55,9 @@ func registerJobs(server *mcp.Server, r *clientRuntime) {
 		jobs[id] = job
 		mu.Unlock()
 		started := time.Now()
+		r.shutdown.Add(1)
 		go func() {
+			defer r.shutdown.Done()
 			runErr := c.cmd.Run()
 			code, statusErr := out.status()
 			state := "completed"
