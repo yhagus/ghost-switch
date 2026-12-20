@@ -83,3 +83,16 @@ func TestMinimumResponse(t *testing.T) {
 		t.Fatal("accepted a response too small for a base64 group")
 	}
 }
+
+func TestSetupChoices(t *testing.T) {
+	binary, _ := install(t)
+	t.Setenv("PATH", t.TempDir())
+	for i, client := range []string{"claude", "codex", "opencode"} {
+		cmd := exec.Command(binary, "setup", "--interactive")
+		cmd.Stdin = strings.NewReader(string(rune('1'+i)) + "\n")
+		out, err := cmd.CombinedOutput()
+		if err == nil || !strings.Contains(string(out), "exec: \""+client+"\"") {
+			t.Fatalf("expected missing %s CLI: %s", client, out)
+		}
+	}
+}
