@@ -139,23 +139,30 @@ func revoke(db *sql.DB, args []string) error {
 var denied = errors.New("access denied")
 
 func authorize(db *sql.DB, public string) (Destination, int64, error) {
-	var local, expected string
-	var generation int64
-	err := db.QueryRow("SELECT local,fingerprint,generation FROM grants WHERE public=?", public).Scan(&local, &expected, &generation)
+	// BEGIN IMMEDIATE serializes validation and invalidation across clients.
+	tx, err := db.Begin()
 	if err != nil {
 		return Destination{}, 0, denied
 	}
-	path, err := sshConfig(db)
+	defer tx.Rollback()
+	var local, expected string
+	var generation int64
+	err = tx.QueryRow("SELECT local,fingerprint,generation FROM grants WHERE public=?", public).Scan(&local, &expected, &generation)
+	if err != nil {
+		return Destination{}, 0, denied
+	}
+	path, err := sshConfig(tx)
 	if err != nil {
 		return Destination{}, 0, denied
 	}
 	d, err := resolveHost(path, local)
 	if err != nil || fingerprint(d) != expected {
-		db.Exec("DELETE FROM grants WHERE generation=?", generation)
-		return Destination{}, 0, denied
-	}
-	var active int64
-	if db.QueryRow("SELECT generation FROM grants WHERE generation=?", generation).Scan(&active) != nil {
+		if _, err = tx.Exec("DELETE FROM grants WHERE generation=?", generation); err != nil {
+			return Destination{}, 0, err
+		}
+		if err = tx.Commit(); err != nil {
+			return Destination{}, 0, err
+		}
 		return Destination{}, 0, denied
 	}
 	return d, generation, nil

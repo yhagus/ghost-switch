@@ -38,7 +38,19 @@ func TestJobs(t *testing.T) {
 			time.Sleep(40 * time.Millisecond)
 		}
 	}
-	id := start("printf abcdefgh; sleep 1; printf ijkl; exit 7")
+	id := start("printf 42; sleep 1")
+	if got := wait(id, "running"); got["output"] != "42" {
+		t.Fatal(got)
+	}
+	id = start(`printf 'a\342'; sleep 1; printf '\202\254\342'`)
+	if got := wait(id, "running"); got["output"] != "a" || got["next_offset"] != float64(1) {
+		t.Fatal(got)
+	}
+	id["offset"] = 1
+	if got := wait(id, "completed"); got["output"] != "€�" || got["next_offset"] != float64(5) {
+		t.Fatal(got)
+	}
+	id = start("printf abcdefgh; sleep 1; printf ijkl; exit 7")
 	if got := wait(id, "running"); got["output"] != "abcd" {
 		t.Fatal(got)
 	}

@@ -106,7 +106,7 @@ func registerShell(server *mcp.Server, r *clientRuntime) {
 		if e != nil || in.Offset < 0 {
 			return nil, outputPage{}, denied
 		}
-		return nil, s.output.page(in.Offset, r.limits.ResponseBytes), nil
+		return nil, s.output.page(in.Offset, r.limits.ResponseBytes, false), nil
 	})
 	mcp.AddTool(server, &mcp.Tool{Name: "shell_close", Description: "Disconnect an interactive terminal."}, func(_ context.Context, _ *mcp.CallToolRequest, id shellID) (*mcp.CallToolResult, struct{}, error) {
 		s, e := get(id)

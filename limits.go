@@ -29,6 +29,9 @@ func (l *limits) set(key, value string) error {
 		}
 	case *int:
 		n, e := strconv.Atoi(value)
+		if key == "response-bytes" && n < 4 {
+			return errors.New("response-bytes must be at least 4")
+		}
 		if e == nil && n > 0 {
 			*p = n
 			return nil

@@ -55,6 +55,8 @@ ghost-switch revoke --all
 
 Changing the selected config clears grants. A changed destination or route requires fresh approval. Revocation disconnects active work but detached remote processes may survive.
 
+Command output uses a rolling buffer. If older bytes were discarded, `truncated` is true. For ongoing progress, run `exec` with `async: true` and poll `job_status` using the job ID and each `next_offset` as the next `offset`. The minimum `response-bytes` is 4.
+
 ## Releases
 
 Develop on `main`. Run `CGO_ENABLED=0 go test ./...` and `sh scripts/package.sh v0.0.0` to rehearse locally with a fresh `dist/` directory. Pushing a `vMAJOR.MINOR.PATCH` tag on a commit from main triggers verification. GitHub Actions publishes only after feature tests, the Windows installer check and all six CGO-free builds pass.
