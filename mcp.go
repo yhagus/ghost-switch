@@ -70,8 +70,8 @@ func serve(db *sql.DB, args []string) error {
 		return err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 	r := &clientRuntime{db: db, ctx: ctx, limits: l}
+	defer func() { cancel(); r.shutdown.Wait() }()
 	for _, register := range registerRuntime {
 		register(server, r)
 	}
