@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: go test -run '^TestReleaseInstaller$' ./tests/feature
+      - run: go test -count=1 -run '^Test(ReleaseInstaller|SelfUpdate|GlobalRegistration)$' ./tests/feature
 
   publish:
     needs: [verify, windows]

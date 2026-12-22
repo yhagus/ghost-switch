@@ -51,7 +51,25 @@ func (g *Grants) resolve(public string) (ssh.Destination, int64, error) {
 	return d, generation, nil
 }
 
+type Grant struct {
+	Public string
+	Local  string
+}
+
 func (g *Grants) List(ctx context.Context) ([]string, error) {
+	active, err := g.Active(ctx)
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, len(active))
+	for i, grant := range active {
+		names[i] = grant.Public
+	}
+	return names, nil
+}
+
+// Active includes private host aliases for local review only.
+func (g *Grants) Active(ctx context.Context) ([]Grant, error) {
 	rows, err := g.db.QueryContext(ctx, "SELECT public FROM grants ORDER BY public")
 	if err != nil {
 		return nil, Denied
@@ -68,10 +86,10 @@ func (g *Grants) List(ctx context.Context) ([]string, error) {
 	if rows.Err() != nil {
 		return nil, Denied
 	}
-	valid := aliases[:0]
+	valid := make([]Grant, 0, len(aliases))
 	for _, alias := range aliases {
-		if _, _, err := g.resolve(alias); err == nil {
-			valid = append(valid, alias)
+		if d, _, err := g.resolve(alias); err == nil {
+			valid = append(valid, Grant{Public: alias, Local: d.Alias})
 		}
 	}
 	return valid, nil

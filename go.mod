@@ -3,7 +3,9 @@ module github.com/yhagus/ghost-switch
 go 1.26.1
 
 require (
+	github.com/BurntSushi/toml v1.6.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
+	github.com/tailscale/hujson v0.0.0-20261214173757-8cf2fc3ee7af
 	golang.org/x/crypto v0.60.0
 	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.62.0

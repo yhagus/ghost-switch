@@ -8,6 +8,10 @@ Give AI agents SSH access through a local MCP server.
 
 ## Install or upgrade
 
+Run `gsw update --check` to check for a newer release or `gsw update` to install it. Ghost Switch checks only on request. It verifies the size and SHA-256 digest before replacing the executable. Settings, grants, history and client registrations stay in place. Restart connected clients to use the new version.
+
+For first-time installs and upgrades from versions before v0.3.0, use the installer below.
+
 The installer provides both `gsw` and `ghost-switch`. Install OpenSSH and curl first. Both installers verify the binary checksum and preserve settings and grants on upgrade. Add your home directory’s `.local/bin` to PATH for future terminals.
 
 **macOS and Linux** (amd64 or arm64)
@@ -44,14 +48,23 @@ Review the destination before confirming a grant. Choose a client for global MCP
 | `gsw setup codex` | `~/.codex/config.toml` |
 | `gsw setup opencode` | `~/.config/opencode/opencode.json` |
 
+Use `gsw setup --status` to inspect global registrations without starting any servers. This checks the configured command and arguments. It does not test connectivity. The check respects `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `XDG_CONFIG_HOME`.
+
+Run `gsw setup --remove` to select a client and confirm removal. Claude Code and Codex use their own CLIs. For OpenCode, Ghost Switch removes the selected entry from the global JSON or JSONC file. Removing a registration leaves shared grants in place. Use `gsw revoke` to end access.
+
 For manual setup, run `gsw setup`. Merge the printed `mcpServers` entry into each client’s configuration and restart the client. For clients with a form, use the printed executable path and one argument, `mcp`. Ask the agent to list available hosts.
 
 **A grant permits arbitrary commands with the remote account’s full privileges.** Ghost Switch keeps local connection details out of MCP. Public aliases, unredacted remote output and transferred content can reach the AI provider. Restrict independent local tools separately if the agent must be unable to read SSH files or change grants.
 
 ## Common commands
 
+Run `gsw`, `gsw help`, `gsw -h` or `gsw --help` for the command list. Use `gsw status` for the selected SSH configuration, active grants and global registrations. Only the local CLI shows how public aliases map to host aliases.
+
 ```sh
-gsw version
+gsw version                 # Also -v or --version
+gsw --licenses
+gsw status
+gsw grants
 gsw config
 gsw config set ssh-config /path/to/config
 gsw config reset ssh-config
@@ -70,6 +83,8 @@ Command output uses a rolling buffer. If older bytes were discarded, `truncated`
 Develop on `main` and build with `go build .`. The entry point delegates to `internal/cli`. Start at [MCP registration](internal/mcp/server.go) to trace a tool call into `internal/remote`. Grant checks live in `internal/access`, OpenSSH handling in `internal/ssh`, and SQLite storage in `internal/store`.
 
 Run `CGO_ENABLED=0 go test -count=1 ./...` to exercise the installed binary through the CLI and MCP. The tests in `tests/feature` use isolated homes and disposable SSH endpoints.
+
+After changing dependencies, run `go mod download` and `python3 scripts/licenses/generate.py` from the repository root to refresh the embedded notices.
 
 ## Releases
 
