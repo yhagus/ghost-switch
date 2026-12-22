@@ -15,7 +15,11 @@ Access
 MCP
   gsw setup                       Print a manual registration snippet
   gsw setup --interactive         Choose a global MCP client
-  gsw setup CLIENT                Register claude, codex or opencode
+  gsw setup CLIENT [--protect]    Register claude, codex or opencode
+  gsw protect [CLIENT]            Restrict local access to SSH files
+  gsw protect --status            Check user-level protection rules
+                                  Protection disables OpenCode v2 shell and grep
+                                  and requires Claude Code's command sandbox
   gsw setup --status              Inspect global registrations
   gsw setup --remove              Choose a global registration to remove
   gsw mcp                         Serve MCP over standard input and output

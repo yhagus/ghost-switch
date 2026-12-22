@@ -56,6 +56,27 @@ For manual setup, run `gsw setup`. Merge the printed `mcpServers` entry into eac
 
 **A grant permits arbitrary commands with the remote account’s full privileges.** Ghost Switch keeps local connection details out of MCP. Public aliases, unredacted remote output and transferred content can reach the AI provider. Restrict independent local tools separately if the agent must be unable to read SSH files or change grants.
 
+## Restrict local access to SSH files
+
+Choose protection when prompted by `gsw setup --interactive`, or run `gsw protect` to pick a client without changing its MCP registration. Press Enter at the confirmation prompt to skip protection. The following commands apply rules directly, without prompting.
+
+```sh
+gsw setup codex --protect    # Register and apply rules
+gsw protect claude           # Apply rules only
+gsw protect opencode         # Disables OpenCode v2 shell and grep across projects
+gsw protect --status         # Inspect user settings for all three clients
+```
+
+Each choice changes that client's user settings across projects. Restart the client afterward. The rules cover `~/.ssh`, `~/.ghost-switch` and the selected SSH config. Ghost Switch writes paths into client settings without copying SSH file contents. Protect any separate includes or keys outside those locations yourself. After changing the selected config or a symlink target, rerun `gsw protect CLIENT`. Earlier restrictions remain in place.
+
+| Client | What changes |
+| --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/settings-reference) | Adds Read and Edit denials in `~/.claude/settings.json` and restricts sandbox reads and writes. Requires the command sandbox, disables unsandboxed retries and turns off automatic approval of sandboxed Bash commands. Check sandbox prerequisites first. |
+| [Codex](https://developers.openai.com/codex/permissions) | Selects a `ghost-switch` permission profile extending `:workspace` in `~/.codex/config.toml`. Requires permission profile support. Resolve legacy sandbox settings or an existing default profile manually. Escalated commands have separate controls. |
+| [OpenCode v2](https://opencode.ai/docs/permissions/) | **Disables the local shell and grep across projects.** Shell commands run with the user's filesystem access, and grep permissions match the search expression. OpenCode checks project files using relative paths, so restrictions can also block unrelated files with matching paths, including a project-root file with the same name as a custom SSH config. Later agent rules can override global settings. |
+
+`gsw protect --status` checks the rules in user settings only. Review project overrides, other tools and MCP servers separately. For enforced isolation, run the agent under a separate OS account or in a VM without access to the files. Removing an MCP registration keeps protection in place. To undo protection, restore your previous client settings or remove the added rules and restore the previous sandbox settings.
+
 ## Common commands
 
 Run `gsw`, `gsw help`, `gsw -h` or `gsw --help` for the command list. Use `gsw status` for the selected SSH configuration, active grants and global registrations. Only the local CLI shows how public aliases map to host aliases.

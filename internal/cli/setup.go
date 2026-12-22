@@ -10,11 +10,13 @@ import (
 	"strings"
 
 	"github.com/yhagus/ghost-switch/internal/registration"
+	"github.com/yhagus/ghost-switch/internal/store"
 )
 
 func setup(args []string) error {
-	if len(args) > 1 {
-		return errors.New("usage: gsw setup [--interactive|--status|--remove|claude|codex|opencode]")
+	withProtection := len(args) == 2 && args[1] == "--protect" && !strings.HasPrefix(args[0], "-")
+	if len(args) > 1 && !withProtection {
+		return errors.New("usage: gsw setup [--interactive|--status|--remove|CLIENT [--protect]]")
 	}
 	path, err := os.Executable()
 	if err != nil {
@@ -62,7 +64,7 @@ func setup(args []string) error {
 		}
 		client := clients[n-1]
 		if !remove {
-			return client.Add(path)
+			return register(client, path, input, false)
 		}
 		entry, err := client.Inspect()
 		if err != nil {
@@ -86,11 +88,36 @@ func setup(args []string) error {
 	default:
 		for _, c := range clients {
 			if args[0] == c.ID {
-				return c.Add(path)
+				return register(c, path, nil, withProtection)
 			}
 		}
 		return errors.New("unknown client. See gsw help")
 	}
+}
+
+func register(client registration.Client, path string, input *bufio.Scanner, withProtection bool) error {
+	if err := client.Add(path); err != nil {
+		return err
+	}
+	if input != nil {
+		var err error
+		withProtection, err = confirmProtection(client, input)
+		if err != nil {
+			return err
+		}
+	}
+	if !withProtection {
+		return nil
+	}
+	db, err := store.Open()
+	if err == nil {
+		defer db.Close()
+		err = protect(db, []string{client.ID})
+	}
+	if err != nil {
+		return fmt.Errorf("%s registered, but protection failed. Retry with gsw protect %s: %w", client.Label, client.ID, err)
+	}
+	return nil
 }
 
 func snippet(path string) error {

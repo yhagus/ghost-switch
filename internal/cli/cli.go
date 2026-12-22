@@ -39,6 +39,7 @@ func Run(args []string, version string) error {
 		return update.Run(version, len(args) == 1)
 	}
 	commands := map[string]func(*sql.DB, []string) error{
+		"protect": protect,
 		"config":  config,
 		"hosts":   hosts,
 		"allow":   allow,
