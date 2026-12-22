@@ -39,6 +39,15 @@ Use unattended authentication with strict host key checking. Users establish tru
 
 These controls apply to Ghost Switch's MCP interface. An agent with separate local shell or file access may still read SSH files or change grants. Users who need to prevent that access must isolate those capabilities separately.
 
+## Default SSH behavior for AI agents
+
+When Ghost Switch is connected, guide the AI agent to use it by default for SSH host discovery, remote commands, interactive shells, and file transfers. Put this guidance in MCP server instructions and use familiar SSH terms in tool descriptions. Preserve tool names and schemas. Setup should leave global agent instruction files untouched.
+
+- For questions such as “Which servers can I SSH into?”, call `list_hosts` and report the approved public aliases. Test connectivity only when the user requests it.
+- For work on a named server, call `list_hosts` first unless the public alias is already known from this conversation. Ghost Switch still checks the grant when the agent uses the alias.
+- If the list is empty or a destination is missing, suggest that the user review grants. If a tool fails, report the failure. Never grant access on the agent's own behalf.
+- Use native SSH or inspect local SSH configuration only when the user explicitly requests that action. An empty result or an error does not authorize either fallback.
+
 ## MCP tools
 
 Version 1 targets Linux, macOS, and BSD remote hosts. Settings, grants, diagnostics, and history are local CLI operations only.

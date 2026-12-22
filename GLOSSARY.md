@@ -18,6 +18,9 @@ _Avoid_: Hostname, address
 **Public alias**:
 The name an AI agent can discover and use for a granted destination. It defaults to the host alias unless the user chooses a replacement.
 
+**Host discovery**:
+Finding the public aliases an AI agent currently has permission to use. Discovery does not test whether an SSH connection will succeed.
+
 **Grant**:
 The user's permission for all connected AI agents to discover a public alias and run arbitrary remote commands against its approved destination.
 _Avoid_: Login, credential
